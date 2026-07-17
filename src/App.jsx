@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import FetchImageButton from "./components/FetchImageButton";
 import RandomImageCard from "./components/RandomImageCard";
 import { getRandomImage } from "./services/imageApi";
@@ -6,10 +6,10 @@ import "./App.css";
 
 function App() {
   const [image, setImage] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchRandomImage = useCallback(async () => {
+  const fetchRandomImage = async () => {
     try {
       setIsLoading(true);
       setError("");
@@ -26,11 +26,36 @@ function App() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    fetchRandomImage();
-  }, [fetchRandomImage]);
+    let isMounted = true;
+
+    getRandomImage()
+      .then((newImage) => {
+        if (isMounted) {
+          setImage(newImage);
+        }
+      })
+      .catch((requestError) => {
+        console.error("Error fetching initial image:", requestError);
+
+        if (isMounted) {
+          setError(
+            "No fue posible obtener una imagen. Inténtalo nuevamente.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <main className="app">
